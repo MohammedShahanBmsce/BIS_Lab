@@ -1,0 +1,183 @@
+
+# ============================================
+# PROJECT: DISEASE PREDICTION USING GENE EXPRESSION
+# ============================================
+
+!pip install -q pandas numpy matplotlib seaborn scikit-learn
+
+# 1. IMPORT LIBRARIES
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report
+)
+
+print("GENE EXPRESSION ANALYSIS PROJECT")
+print("=" * 45)
+
+# 2. CREATE SAMPLE DATASET
+np.random.seed(42)
+
+healthy = np.random.normal(3, 1, (50, 5))
+disease = np.random.normal(8, 1, (50, 5))
+
+X_data = np.vstack((healthy, disease))
+y_data = np.array([0]*50 + [1]*50)
+
+df = pd.DataFrame(
+    X_data,
+    columns=['Gene1', 'Gene2', 'Gene3', 'Gene4', 'Gene5']
+)
+
+df['Disease'] = y_data
+
+print("\nDataset Preview:")
+print(df.head())
+print("\nDataset Shape:", df.shape)
+
+# 3. PATIENT COUNT GRAPH
+plt.figure(figsize=(7, 4))
+sns.countplot(
+    data=df,
+    x='Disease',
+    hue='Disease',
+    palette=['green', 'red'],
+    legend=False
+)
+plt.title("Healthy vs Disease Patient Count")
+plt.xlabel("0 = Healthy, 1 = Disease")
+plt.ylabel("Number of Patients")
+plt.show()
+
+# 4. GENE EXPRESSION DISTRIBUTION
+plt.figure(figsize=(9, 5))
+sns.histplot(
+    data=df,
+    x='Gene1',
+    hue='Disease',
+    kde=True,
+    palette=['green', 'red'],
+    element='step'
+)
+plt.title("Gene1 Expression Distribution")
+plt.xlabel("Gene Expression Level")
+plt.show()
+
+# 5. GENE EXPRESSION HEATMAP
+plt.figure(figsize=(10, 6))
+sns.heatmap(
+    df.iloc[:, :5].T,
+    cmap='coolwarm',
+    xticklabels=False,
+    yticklabels=True
+)
+plt.title("Gene Expression Heatmap")
+plt.xlabel("Patients")
+plt.ylabel("Genes")
+plt.show()
+
+# 6. SPLIT DATASET
+X = df.drop('Disease', axis=1)
+y = df['Disease']
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# 7. TRAIN MACHINE LEARNING MODELS
+models = {
+    'Decision Tree': DecisionTreeClassifier(random_state=42),
+    'Random Forest': RandomForestClassifier(
+        n_estimators=100,
+        random_state=42
+    ),
+    'SVM': SVC(kernel='linear')
+}
+
+results = {}
+
+for name, model in models.items():
+    model.fit(X_train, y_train)
+    pred = model.predict(X_test)
+
+    accuracy = accuracy_score(y_test, pred)
+    results[name] = accuracy * 100
+
+    print(f"\n{name} Accuracy: {accuracy*100:.2f}%")
+
+# 8. ACCURACY COMPARISON GRAPH
+plt.figure(figsize=(8, 5))
+bars = plt.bar(
+    results.keys(),
+    results.values(),
+    color=['skyblue', 'orange', 'green']
+)
+
+plt.title("Algorithm Accuracy Comparison")
+plt.xlabel("Machine Learning Algorithms")
+plt.ylabel("Accuracy (%)")
+plt.ylim(0, 110)
+
+for bar in bars:
+    plt.text(
+        bar.get_x() + bar.get_width()/2,
+        bar.get_height() + 2,
+        f'{bar.get_height():.2f}%',
+        ha='center'
+    )
+
+plt.show()
+
+# 9. CONFUSION MATRIX
+best_model = models['Random Forest']
+predictions = best_model.predict(X_test)
+
+cm = confusion_matrix(y_test, predictions)
+
+plt.figure(figsize=(6, 5))
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt='d',
+    cmap='Blues',
+    xticklabels=['Healthy', 'Disease'],
+    yticklabels=['Healthy', 'Disease']
+)
+
+plt.title("Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+
+print("\nClassification Report:")
+print(classification_report(y_test, predictions))
+
+# 10. NEW PATIENT PREDICTION
+new_patient = pd.DataFrame(
+    [[8.5, 7.8, 9.0, 8.2, 7.9]],
+    columns=['Gene1', 'Gene2', 'Gene3', 'Gene4', 'Gene5']
+)
+
+result = best_model.predict(new_patient)
+
+print("\nNEW PATIENT RESULT")
+print("=" * 30)
+
+if result[0] == 1:
+    print("Disease pattern detected")
+else:
+    print("Healthy pattern detected")
+
+print("\nPROJECT COMPLETED SUCCESSFULLY!")
